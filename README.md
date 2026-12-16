@@ -2,7 +2,7 @@
 
 Search UK medicines and health products, compare what different pharmacies charge, and find a cheaper generic with the same active ingredient.
 
-I grew up in Nepal, where I saw people go without treatment because of price. The same medicine can cost very different amounts depending on where you buy it, and most people have no easy way to check.
+I'm from Nepal, and I've seen first-hand what happens when people can't afford medicine. The same medicine can cost very different amounts depending on where you buy it, and most people have no easy way to check.
 
 ## What it does
 
