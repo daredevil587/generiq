@@ -10,8 +10,12 @@ import { Readable } from 'stream';
 
 const { Pool } = pg;
 
-const DB_URL = process.env.DATABASE_URL ||
-  'postgresql://postgres:JcrAbKzOYkTCRjkQRDWbZBaOYTXmJsBY@viaduct.proxy.rlwy.net:53590/railway';
+const DB_URL = process.env.DATABASE_URL;
+if (!DB_URL) {
+  console.error('Set DATABASE_URL first, for example: node --env-file=.env.local '
+    + process.argv[1]);
+  process.exit(1);
+}
 
 // Latest PCA monthly data (Feb 2026)
 const PCA_CSV_URL =

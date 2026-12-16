@@ -3,6 +3,10 @@ import { getDB } from './db';
 import { slugify } from './format-utils';
 export { formatGBP, parseBrandNames } from './format-utils';
 
+// Early test data included guessed prices marked 'estimated'. Visitors use this site
+// to decide what to buy, so a price that no retailer published must never be shown.
+const REAL_PRICE = (column: string) => `COALESCE(${column}, '') != 'estimated'`;
+
 // ─── Row types ───────────────────────────────────────────────────────────────
 // price_gbp is REAL in D1 (number) but kept as string|number for pg compat.
 
@@ -105,7 +109,7 @@ export async function getFeaturedMedicines(limit = 6): Promise<MedicineWithPrice
   const { results } = await db.prepare(`
     SELECT m.*, MIN(pp.price_gbp) AS min_price
     FROM   medicines m
-    LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = m.id
+    LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = m.id AND ${REAL_PRICE('pp.source')}
     GROUP  BY m.id
     ORDER  BY (m.source = 'seed') DESC, m.name
     LIMIT  ?1
@@ -153,7 +157,7 @@ export async function searchMedicines(
   const countRow = await db.prepare(
     `SELECT COUNT(*) AS total FROM (
        SELECT m.id FROM medicines m
-       LEFT JOIN pharmacy_prices pp ON pp.medicine_id = m.id
+       LEFT JOIN pharmacy_prices pp ON pp.medicine_id = m.id AND ${REAL_PRICE('pp.source')}
        ${where}
        GROUP BY m.id
        ${having}
@@ -175,7 +179,7 @@ export async function searchMedicines(
   const { results } = await db.prepare(`
     SELECT m.*, MIN(pp.price_gbp) AS min_price
     FROM   medicines m
-    LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = m.id
+    LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = m.id AND ${REAL_PRICE('pp.source')}
     ${where}
     GROUP  BY m.id
     ${having}
@@ -194,7 +198,7 @@ export async function getFeaturedByCategory(
   const { results } = await db.prepare(`
     SELECT m.*, MIN(pp.price_gbp) AS min_price
     FROM   medicines m
-    LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = m.id
+    LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = m.id AND ${REAL_PRICE('pp.source')}
     WHERE  m.category = ?1
     GROUP  BY m.id
     ORDER  BY MIN(pp.price_gbp) ASC NULLS LAST, m.name
@@ -212,7 +216,7 @@ export async function getPricesByMedicineId(medicineId: number): Promise<PriceRo
   const db = await getDB();
   const { results } = await db.prepare(`
     SELECT * FROM pharmacy_prices
-    WHERE  medicine_id = ?1
+    WHERE  medicine_id = ?1 AND ${REAL_PRICE('source')}
     ORDER  BY price_gbp ASC
   `).bind(medicineId).all<PriceRow>();
   return results;
@@ -327,7 +331,7 @@ export async function getTopDeals(limit = 6): Promise<MedicineWithPrice[]> {
   const { results } = await db.prepare(`
     SELECT m.*, MIN(pp.price_gbp) AS min_price
     FROM   medicines m
-    JOIN   pharmacy_prices pp ON pp.medicine_id = m.id
+    JOIN   pharmacy_prices pp ON pp.medicine_id = m.id AND ${REAL_PRICE('pp.source')}
                               AND pp.source != 'nhs_drug_tariff'
     GROUP  BY m.id
     ORDER  BY (m.source = 'seed') DESC, m.name ASC
@@ -384,7 +388,7 @@ export async function getGenericAlternatives(
   const { results } = await db.prepare(`
     SELECT m.*, MIN(pp.price_gbp) AS min_price
     FROM   medicines m
-    JOIN   pharmacy_prices pp ON pp.medicine_id = m.id
+    JOIN   pharmacy_prices pp ON pp.medicine_id = m.id AND ${REAL_PRICE('pp.source')}
                               AND pp.source != 'nhs_drug_tariff'
     WHERE  m.id != ?1
       AND  m.category NOT IN ('supplement', 'skincare')
@@ -434,7 +438,7 @@ export async function getMedicinesByIngredient(
              MIN(CASE WHEN pp.source != 'nhs_drug_tariff' THEN pp.price_gbp END) AS min_price
       FROM   medicines m
       JOIN   ingredients i ON i.medicine_id = m.id AND LOWER(i.ingredient_name) = ?1
-      LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = m.id
+      LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = m.id AND ${REAL_PRICE('pp.source')}
       GROUP  BY m.id
       ORDER  BY MIN(CASE WHEN pp.source != 'nhs_drug_tariff' THEN pp.price_gbp END) ASC NULLS LAST, m.name
       LIMIT  ?2 OFFSET ?3
@@ -450,7 +454,7 @@ export async function getPharmacyList(): Promise<Array<{ pharmacy_name: string; 
   const { results } = await db.prepare(`
     SELECT pharmacy_name, COUNT(DISTINCT medicine_id) AS count
     FROM   pharmacy_prices
-    WHERE  source != 'nhs_drug_tariff'
+    WHERE  source != 'nhs_drug_tariff' AND ${REAL_PRICE('source')}
     GROUP  BY pharmacy_name
     ORDER  BY count DESC
   `).all<{ pharmacy_name: string; count: number }>();
@@ -480,7 +484,7 @@ export async function getRetailerCoverage(): Promise<Array<{
       MAX(last_updated) AS last_checked,
       GROUP_CONCAT(DISTINCT COALESCE(source, 'retailer')) AS sources
     FROM pharmacy_prices
-    WHERE source != 'nhs_drug_tariff'
+    WHERE source != 'nhs_drug_tariff' AND ${REAL_PRICE('source')}
     GROUP BY pharmacy_name
     ORDER BY product_count DESC, pharmacy_name ASC
   `).all<{
@@ -510,7 +514,7 @@ export async function getMedicinesByPharmacy(
 
   // D1/SQLite has no REGEXP_REPLACE — match slug in JS
   const allPharmacies = await db.prepare(
-    `SELECT DISTINCT pharmacy_name FROM pharmacy_prices WHERE source != 'nhs_drug_tariff'`,
+    `SELECT DISTINCT pharmacy_name FROM pharmacy_prices WHERE source != 'nhs_drug_tariff' AND ${REAL_PRICE('source')}`,
   ).all<{ pharmacy_name: string }>();
   const pharmacyName = allPharmacies.results.find(
     (r) => slugify(r.pharmacy_name) === slug,
@@ -522,12 +526,12 @@ export async function getMedicinesByPharmacy(
     db.prepare(`
       SELECT COUNT(DISTINCT medicine_id) AS total
       FROM   pharmacy_prices
-      WHERE  LOWER(pharmacy_name) = ?1 AND source != 'nhs_drug_tariff'
+      WHERE  LOWER(pharmacy_name) = ?1 AND source != 'nhs_drug_tariff' AND ${REAL_PRICE('source')}
     `).bind(nameLower).first<{ total: number }>(),
     db.prepare(`
       SELECT m.*, MIN(pp.price_gbp) AS min_price
       FROM   medicines m
-      JOIN   pharmacy_prices pp ON pp.medicine_id = m.id
+      JOIN   pharmacy_prices pp ON pp.medicine_id = m.id AND ${REAL_PRICE('pp.source')}
                                 AND LOWER(pp.pharmacy_name) = ?1
                                 AND pp.source != 'nhs_drug_tariff'
       GROUP  BY m.id
@@ -612,7 +616,7 @@ export async function getWatchlistForPriceCheck(): Promise<WatchlistRow[]> {
            w.token
     FROM   watchlist w
     JOIN   medicines m ON m.id = w.medicine_id
-    LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = w.medicine_id
+    LEFT   JOIN pharmacy_prices pp ON pp.medicine_id = w.medicine_id AND ${REAL_PRICE('pp.source')}
                                    AND pp.source != 'nhs_drug_tariff'
     WHERE  w.confirmed = 1
     GROUP  BY w.id, w.email, w.medicine_id, m.name, w.current_price_gbp, w.token

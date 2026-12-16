@@ -30,14 +30,14 @@ export default function SavingsSummary({ prices, category }: Props) {
   const prescriptionIsCheaper = isMedicine && NHS_RX_CHARGE < retailPrice;
   const otcIsCheaper = isMedicine && retailPrice < NHS_RX_CHARGE;
 
-  let message = `Cheapest today: ${cheapest.pharmacy_name} ${formatGBP(retailPrice)}.`;
+  let message = `Cheapest price found: ${cheapest.pharmacy_name} ${formatGBP(retailPrice)}.`;
   let detail = "Compare retailer stock, delivery and pack size before buying.";
 
   if (prescriptionIsCheaper) {
     message = `Prescription is cheaper than retail by ${formatGBP(difference)}.`;
     detail = `${cheapest.pharmacy_name} is ${formatGBP(retailPrice)}, while the NHS prescription charge is ${formatGBP(NHS_RX_CHARGE)} in England.`;
   } else if (otcIsCheaper) {
-    message = `Cheapest today: ${cheapest.pharmacy_name} ${formatGBP(retailPrice)}. Save ${formatGBP(difference)} vs NHS prescription charge.`;
+    message = `Cheapest price found: ${cheapest.pharmacy_name} ${formatGBP(retailPrice)}. Save ${formatGBP(difference)} vs NHS prescription charge.`;
     detail = "Buying over the counter may be cheaper if the product is suitable without prescription.";
   }
 

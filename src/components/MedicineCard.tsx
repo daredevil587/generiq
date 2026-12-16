@@ -58,12 +58,12 @@ export default function MedicineCard({ medicine }: Props) {
 
       <div className="mt-3 pt-3 border-t border-[var(--color-border)] flex items-center justify-between text-xs text-[var(--color-muted)]">
         <span className="flex items-center gap-1">
-          {medicine.mhra_approved && (
+          {!!medicine.mhra_approved && (
             <svg className="w-3.5 h-3.5 text-[var(--color-brand)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </svg>
           )}
-          {medicine.mhra_approved ? "MHRA approved" : "Licensed"}
+          {!!medicine.mhra_approved && "MHRA approved"}
         </span>
         <span className="flex items-center gap-1 text-[var(--color-brand)] font-medium group-hover:gap-2 transition-all">
           {hasPrice ? "Compare prices" : "View details"}

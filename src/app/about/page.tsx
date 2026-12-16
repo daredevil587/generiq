@@ -60,7 +60,7 @@ const DATA_SOURCES = [
   },
   {
     title: "Holland & Barrett Live Prices",
-    desc: "Live prices from hollandandbarrett.com, updated daily for supplements and health products.",
+    desc: "Prices collected from hollandandbarrett.com for supplements and health products. Each product shows when its price was last checked.",
     href: "https://www.hollandandbarrett.com",
   },
 ];

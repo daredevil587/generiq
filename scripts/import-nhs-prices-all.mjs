@@ -12,8 +12,12 @@ import { createInterface } from 'readline';
 import { Readable } from 'stream';
 
 const { Pool } = pg;
-const DB_URL = process.env.DATABASE_URL ||
-  'postgresql://postgres:JcrAbKzOYkTCRjkQRDWbZBaOYTXmJsBY@viaduct.proxy.rlwy.net:53590/railway';
+const DB_URL = process.env.DATABASE_URL;
+if (!DB_URL) {
+  console.error('Set DATABASE_URL first, for example: node --env-file=.env.local '
+    + process.argv[1]);
+  process.exit(1);
+}
 const CKAN_PACKAGE = '358e443c-b299-4370-aed4-eca63ce3ba68';
 const CONCURRENCY = 4;
 
