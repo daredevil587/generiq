@@ -53,3 +53,9 @@ next-env.d.ts
 *.zip
 scripts/scrapers/feeds/
 nhs_dmd_extract/
+
+# scraper output
+*.log
+scripts/scraper/*-log.txt
+scripts/scraper/*.png
+scripts/scraper/lighthouse.json
