@@ -182,7 +182,7 @@ export default async function MedicinePage({ params }: Props) {
           <span className="text-xs bg-[var(--color-brand-light)] text-[var(--color-brand)] font-medium px-2.5 py-0.5 rounded-full">
             {medicine.category}
           </span>
-          {medicine.mhra_approved && (
+          {!!medicine.mhra_approved && (
             <span className="text-xs bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-400 font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1">
               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
